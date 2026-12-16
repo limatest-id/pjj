@@ -38,11 +38,15 @@ footer{text-align:center;font-size:12px;color:var(--muted);margin-top:16px}
 </header>
 
 <form class="card" id="f" novalidate>
-  <label for="nama">Nama lengkap</label>
-  <input id="nama" name="nama" autocomplete="name" maxlength="80" required>
-
   <label for="kelas">Kelas</label>
   <select id="kelas" name="kelas" required><option value="">Pilih kelas</option></select>
+
+  <label for="namaSel">Nama</label>
+  <select id="namaSel" disabled><option value="">Pilih kelas dulu</option></select>
+  <div id="bNamaManual" hidden>
+    <input id="namaManual" maxlength="80" autocomplete="name" placeholder="Ketik nama lengkapmu">
+    <p class="hint">Namamu tidak ada di daftar? Ketik sendiri di sini.</p>
+  </div>
 
   <label for="tugas">Tugas</label>
   <select id="tugas" name="tugas" required><option value="">Pilih tugas</option></select>
@@ -93,10 +97,38 @@ const KEBIASAAN = ["Bangun pagi","Beribadah","Berolahraga","Makan sehat dan berg
 const TUGAS = ["Resume 1","Resume 2","Resume 3","Video 7KAIH"];
 const MAKS_FOTO = 5;
 const $ = id => document.getElementById(id);
-const kelas = $("kelas"), keb = $("kebiasaan"), tg = $("tugas"), foto = $("foto");
+const kelas = $("kelas"), namaSel = $("namaSel"), manual = $("namaManual"), bManual = $("bNamaManual"), keb = $("kebiasaan"), tg = $("tugas"), foto = $("foto");
 ["7","8","9"].forEach(j => [..."ABCDEFGHIJ"].forEach(h => kelas.add(new Option(j + h, j + h))));
 KEBIASAAN.forEach(k => keb.add(new Option(k, k)));
 TUGAS.forEach(t => tg.add(new Option(t, t)));
+
+const LAIN = "__lain__", cacheNama = {};
+function isiNama(daftar) {
+  namaSel.innerHTML = '<option value="">Pilih nama</option>';
+  daftar.forEach(n => namaSel.add(new Option(n, n)));
+  namaSel.add(new Option("Nama saya tidak ada di daftar", LAIN));
+  namaSel.disabled = false;
+}
+function modeManual() {
+  namaSel.innerHTML = '<option value="' + LAIN + '">Ketik nama sendiri</option>';
+  namaSel.disabled = true; bManual.hidden = false;
+}
+kelas.addEventListener("change", async () => {
+  bManual.hidden = true; manual.value = "";
+  const k = kelas.value;
+  if (!k) { namaSel.innerHTML = '<option value="">Pilih kelas dulu</option>'; namaSel.disabled = true; return; }
+  namaSel.innerHTML = '<option value="">Memuat daftar nama…</option>'; namaSel.disabled = true;
+  try {
+    if (!cacheNama[k]) {
+      const r = await fetch(ENDPOINT + "?kelas=" + encodeURIComponent(k));
+      const j = await r.json();
+      if (!Array.isArray(j.nama) || !j.nama.length) throw new Error("kosong");
+      cacheNama[k] = j.nama;
+    }
+    if (kelas.value === k) isiNama(cacheNama[k]);
+  } catch (e) { if (kelas.value === k) modeManual(); }
+});
+namaSel.addEventListener("change", () => { bManual.hidden = namaSel.value !== LAIN; });
 
 tg.addEventListener("change", () => {
   const video = tg.value === "Video 7KAIH", resume = tg.value.startsWith("Resume");
@@ -123,7 +155,7 @@ async function kecilkan(file) {
 f.addEventListener("submit", async e => {
   e.preventDefault();
   const d = Object.fromEntries(new FormData(f));
-  d.nama = d.nama.trim(); d.tautan = (d.tautan || "").trim(); d.kebiasaan = d.kebiasaan || "";
+  d.nama = (namaSel.value === LAIN ? manual.value : namaSel.value).trim(); d.tautan = (d.tautan || "").trim(); d.kebiasaan = d.kebiasaan || "";
   const video = d.tugas === "Video 7KAIH";
   if (!d.nama) return tampil("Nama belum diisi.", "bad");
   if (!d.kelas) return tampil("Kelas belum dipilih.", "bad");
@@ -139,7 +171,7 @@ f.addEventListener("submit", async e => {
     d.foto = video ? [] : await Promise.all(files.map(kecilkan));
     await fetch(ENDPOINT, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(d) });
     tampil("Terkirim. Terima kasih, " + d.nama + "! Tugasmu sudah diterima.", "ok");
-    f.reset(); $("bKeb").hidden = $("bTautan").hidden = $("bFoto").hidden = true;
+    f.reset(); kelas.dispatchEvent(new Event("change")); $("bKeb").hidden = $("bTautan").hidden = $("bFoto").hidden = true;
   } catch (err) {
     tampil("Gagal mengirim. Periksa sinyal atau pilih ulang foto, lalu coba lagi.", "bad");
   }
