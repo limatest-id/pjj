@@ -102,7 +102,7 @@ const kelas = $("kelas"), namaSel = $("namaSel"), manual = $("namaManual"), bMan
 KEBIASAAN.forEach(k => keb.add(new Option(k, k)));
 TUGAS.forEach(t => tg.add(new Option(t, t)));
 
-const LAIN = "__lain__", cacheNama = {};
+const LAIN = "__lain__", cacheNama = {}; let DATA = null;
 function isiNama(daftar) {
   namaSel.innerHTML = '<option value="">Pilih nama</option>';
   daftar.forEach(n => namaSel.add(new Option(n, n)));
@@ -120,10 +120,9 @@ kelas.addEventListener("change", async () => {
   namaSel.innerHTML = '<option value="">Memuat daftar nama…</option>'; namaSel.disabled = true;
   try {
     if (!cacheNama[k]) {
-      const r = await fetch(ENDPOINT + "?kelas=" + encodeURIComponent(k));
-      const j = await r.json();
-      if (!Array.isArray(j.nama) || !j.nama.length) throw new Error("kosong");
-      cacheNama[k] = j.nama;
+      if (!DATA) DATA = await (await fetch("siswa.json")).json();
+      if (!Array.isArray(DATA[k]) || !DATA[k].length) throw new Error("kosong");
+      cacheNama[k] = DATA[k];
     }
     if (kelas.value === k) isiNama(cacheNama[k]);
   } catch (e) { if (kelas.value === k) modeManual(); }

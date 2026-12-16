@@ -11,8 +11,5 @@
 Jalankan fungsi `siapkan` sekali untuk membuat tab Beranda dan 30 tab kelas. Kiriman masuk ke tab sesuai kelas: Waktu, Nama, Tugas, Kebiasaan 7KAIH, Tautan, Catatan.
 Kalau Code.gs diubah, buat **Deployment baru** (bukan sekadar simpan) agar perubahan berlaku.
 
-## Daftar nama siswa
-Tempel data siswa (kolom Nama, Jenis Kelamin, Kelas, Agama) ke tab bernama **Siswa** di Sheet, baris 1 judul. Formulir hanya memakai kolom Nama dan Kelas, dan hanya nama yang ditampilkan ke siswa. Setelah mengubah data, jalankan `siapkan` untuk menyegarkan.
-
 ## Foto resume
 Foto resume diunggah siswa langsung, lalu disimpan di folder **Resume PJJ** (subfolder per kelas) di Google Drive pemilik skrip. Tautan fotonya tercatat di kolom Tautan. Saat pertama kali dijalankan, Apps Script meminta izin akses Drive.

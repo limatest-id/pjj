@@ -61,31 +61,11 @@ function doPost(e) {
   return ContentService.createTextOutput('ok');
 }
 
-// Daftar nama per kelas dari tab "Siswa" (kolom A = Nama, kolom C = Kelas). Hanya nama yang dikirim.
-function doGet(e) {
-  const kelas = e && e.parameter && e.parameter.kelas;
-  if (!kelas || KELAS.indexOf(kelas) < 0) return ContentService.createTextOutput('Penampung tugas PJJ aktif.');
-  const cache = CacheService.getScriptCache(), kunci = 'nama_' + kelas;
-  let isi = cache.get(kunci);
-  if (!isi) {
-    const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Siswa');
-    const nama = [];
-    if (sh && sh.getLastRow() > 1) {
-      sh.getRange(2, 1, sh.getLastRow() - 1, 3).getValues().forEach(r => {
-        if (String(r[2]).trim() === kelas && String(r[0]).trim()) nama.push(String(r[0]).trim());
-      });
-    }
-    nama.sort((a, b) => a.localeCompare(b, 'id'));
-    isi = JSON.stringify({ nama: nama });
-    cache.put(kunci, isi, 21600);
-  }
-  return ContentService.createTextOutput(isi).setMimeType(ContentService.MimeType.JSON);
-}
+function doGet() { return ContentService.createTextOutput('Penampung tugas PJJ aktif.'); }
 
 // Jalankan sekali dari editor: membuat tab Beranda, 30 tab kelas, dan folder Drive per kelas.
 function siapkan() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
-  CacheService.getScriptCache().removeAll(KELAS.map(k => 'nama_' + k)); // segarkan daftar nama
   const b = ss.getSheetByName('Beranda') || ss.insertSheet('Beranda', 0);
   b.clear();
   b.getRange(1, 1, 1, 3).setValues([['Kelas', 'Buka', 'Jumlah kiriman']]).setFontWeight('bold');
