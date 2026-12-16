@@ -6,6 +6,7 @@
 <title>Kumpul Tugas PJJ · SMP Negeri 5 Kota Tangerang</title>
 <meta name="theme-color" content="#1e3a8a">
 <style>
+[hidden]{display:none!important}
 :root{--bg:#fff8dc;--card:#fffdf3;--ink:#1e3a8a;--muted:#5b6b9a;--line:#e6dcae;--btn:#1e3a8a;--ok:#15803d;--bad:#b91c1c}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:18px 14px 40px}
@@ -43,12 +44,17 @@ footer{text-align:center;font-size:12px;color:var(--muted);margin-top:16px}
   <label for="kelas">Kelas</label>
   <select id="kelas" name="kelas" required><option value="">Pilih kelas</option></select>
 
-  <label for="kebiasaan">Kebiasaan 7KAIH yang kamu videokan</label>
-  <select id="kebiasaan" name="kebiasaan" required><option value="">Pilih kebiasaan</option></select>
+  <label for="tugas">Tugas</label>
+  <select id="tugas" name="tugas" required><option value="">Pilih tugas</option></select>
 
-  <label for="tautan">Tautan video</label>
+  <div id="bKeb" hidden>
+    <label for="kebiasaan">Kebiasaan 7KAIH yang kamu videokan</label>
+    <select id="kebiasaan" name="kebiasaan"><option value="">Pilih kebiasaan</option></select>
+  </div>
+
+  <label for="tautan" id="lTautan">Tautan</label>
   <input id="tautan" name="tautan" type="url" inputmode="url" placeholder="https://..." maxlength="500" required>
-  <p class="hint">Unggah videomu ke Google Drive atau YouTube, lalu tempel tautannya di sini.</p>
+  <p class="hint" id="hTautan">Pilih tugas dulu.</p>
 
   <label for="catatan">Catatan (boleh dikosongkan)</label>
   <textarea id="catatan" name="catatan" maxlength="300"></textarea>
@@ -68,7 +74,7 @@ footer{text-align:center;font-size:12px;color:var(--muted);margin-top:16px}
     </ol>
   </details>
 </form>
-<footer>Pastikan tautan bisa dibuka guru sebelum mengirim.</footer>
+<footer>Pastikan tautan bisa dibuka guru sebelum mengirim.<br>Resume: kirim fotonya dulu, bentuk fisiknya dibawa hari Jumat.</footer>
 </main>
 
 <script>
@@ -76,7 +82,18 @@ footer{text-align:center;font-size:12px;color:var(--muted);margin-top:16px}
 const ENDPOINT = "https://script.google.com/macros/s/AKfycbyfpOMXIOp8bEdwiPqVttBo3f0JStUXxRLkynF_v2e8tVG4J9Cl5neLDPMiJlat7mlH/exec";
 
 const KEBIASAAN = ["Bangun pagi","Beribadah","Berolahraga","Makan sehat dan bergizi","Gemar belajar","Bermasyarakat","Tidur cepat"];
-const kelas = document.getElementById("kelas"), keb = document.getElementById("kebiasaan");
+const TUGAS = ["Resume 1","Resume 2","Resume 3","Video 7KAIH"];
+const kelas = document.getElementById("kelas"), keb = document.getElementById("kebiasaan"), tg = document.getElementById("tugas");
+const bKeb = document.getElementById("bKeb"), lT = document.getElementById("lTautan"), hT = document.getElementById("hTautan");
+TUGAS.forEach(t => tg.add(new Option(t, t)));
+tg.addEventListener("change", () => {
+  const video = tg.value === "Video 7KAIH";
+  bKeb.hidden = !video; if (!video) keb.value = "";
+  lT.textContent = video ? "Tautan video" : "Tautan foto resume";
+  hT.textContent = !tg.value ? "Pilih tugas dulu." : video
+    ? "Unggah videomu ke Google Drive atau YouTube, lalu tempel tautannya di sini."
+    : "Foto resumenya diunggah ke Google Drive, lalu tempel tautannya di sini.";
+});
 ["7","8","9"].forEach(j => [..."ABCDEFGHIJ"].forEach(h => kelas.add(new Option(j + h, j + h))));
 KEBIASAAN.forEach(k => keb.add(new Option(k, k)));
 
@@ -89,8 +106,10 @@ f.addEventListener("submit", async e => {
   d.nama = d.nama.trim(); d.tautan = d.tautan.trim();
   if (!d.nama) return tampil("Nama belum diisi.", "bad");
   if (!d.kelas) return tampil("Kelas belum dipilih.", "bad");
-  if (!d.kebiasaan) return tampil("Kebiasaan 7KAIH belum dipilih.", "bad");
-  if (!/^https?:\/\/\S+\.\S+/i.test(d.tautan)) return tampil("Tautan video belum benar. Harus diawali https://", "bad");
+  if (!d.tugas) return tampil("Tugas belum dipilih.", "bad");
+  if (d.tugas === "Video 7KAIH" && !d.kebiasaan) return tampil("Kebiasaan 7KAIH belum dipilih.", "bad");
+  if (d.tugas !== "Video 7KAIH") d.kebiasaan = "";
+  if (!/^https?:\/\/\S+\.\S+/i.test(d.tautan)) return tampil("Tautan belum benar. Harus diawali https://", "bad");
   if (!ENDPOINT) return tampil("Formulir belum disambungkan. Hubungi guru.", "bad");
   btn.disabled = true; btn.textContent = "Mengirim…"; msg.className = "msg";
   try {

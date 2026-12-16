@@ -1,6 +1,8 @@
 // Penampung kiriman tugas PJJ -> Google Sheets.
 // Cara pasang: lihat PANDUAN.md
 const KEBIASAAN = ['Bangun pagi','Beribadah','Berolahraga','Makan sehat dan bergizi','Gemar belajar','Bermasyarakat','Tidur cepat'];
+const TUGAS = ['Resume 1','Resume 2','Resume 3','Video 7KAIH'];
+const HEADER = ['Waktu','Nama','Tugas','Kebiasaan 7KAIH','Tautan','Catatan'];
 const KELAS = [];
 ['7','8','9'].forEach(j => 'ABCDEFGHIJ'.split('').forEach(h => KELAS.push(j + h)));
 
@@ -12,9 +14,10 @@ function aman(s, maks) {
 function doPost(e) {
   const p = (e && e.parameter) || {};
   if (p.website) return ContentService.createTextOutput('ok'); // jebakan bot
-  const nama = aman(p.nama, 80), kelas = aman(p.kelas, 4), kebiasaan = aman(p.kebiasaan, 40),
+  const nama = aman(p.nama, 80), kelas = aman(p.kelas, 4), tugas = aman(p.tugas, 20), kebiasaan = aman(p.kebiasaan, 40),
         tautan = String(p.tautan || '').trim().slice(0, 500), catatan = aman(p.catatan, 300);
-  if (!nama || KELAS.indexOf(kelas) < 0 || KEBIASAAN.indexOf(kebiasaan) < 0 || !/^https?:\/\/\S+$/i.test(tautan))
+  if (!nama || KELAS.indexOf(kelas) < 0 || TUGAS.indexOf(tugas) < 0 ||
+      (tugas === 'Video 7KAIH' && KEBIASAAN.indexOf(kebiasaan) < 0) || !/^https?:\/\/\S+$/i.test(tautan))
     return ContentService.createTextOutput('invalid');
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
@@ -23,10 +26,10 @@ function doPost(e) {
     let sh = ss.getSheetByName(kelas);
     if (!sh) {
       sh = ss.insertSheet(kelas);
-      sh.appendRow(['Waktu','Nama','Kebiasaan 7KAIH','Tautan video','Catatan']);
+      sh.appendRow(HEADER);
       sh.setFrozenRows(1);
     }
-    sh.appendRow([new Date(), nama, kebiasaan, tautan, catatan]);
+    sh.appendRow([new Date(), nama, tugas, kebiasaan, tautan, catatan]);
   } finally { lock.releaseLock(); }
   return ContentService.createTextOutput('ok');
 }
@@ -43,8 +46,10 @@ function siapkan() {
     let sh = ss.getSheetByName(k);
     if (!sh) {
       sh = ss.insertSheet(k);
-      sh.appendRow(['Waktu','Nama','Kebiasaan 7KAIH','Tautan video','Catatan']);
+      sh.appendRow(HEADER);
       sh.setFrozenRows(1);
+    } else {
+      sh.getRange(1, 1, 1, HEADER.length).setValues([HEADER]);
     }
     const r = i + 2;
     b.getRange(r, 1).setValue(k);
