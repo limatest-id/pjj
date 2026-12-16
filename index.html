@@ -73,7 +73,7 @@ footer{text-align:center;font-size:12px;color:var(--muted);margin-top:16px}
 
 <script>
 // Tempel URL aplikasi web Apps Script (berakhiran /exec) di sini. Lihat PANDUAN.md.
-const ENDPOINT = "GANTI_DENGAN_URL_APPS_SCRIPT";
+const ENDPOINT = "https://script.google.com/macros/s/AKfycbyfpOMXIOp8bEdwiPqVttBo3f0JStUXxRLkynF_v2e8tVG4J9Cl5neLDPMiJlat7mlH/exec";
 
 const KEBIASAAN = ["Bangun pagi","Beribadah","Berolahraga","Makan sehat dan bergizi","Gemar belajar","Bermasyarakat","Tidur cepat"];
 const kelas = document.getElementById("kelas"), keb = document.getElementById("kebiasaan");
@@ -91,7 +91,7 @@ f.addEventListener("submit", async e => {
   if (!d.kelas) return tampil("Kelas belum dipilih.", "bad");
   if (!d.kebiasaan) return tampil("Kebiasaan 7KAIH belum dipilih.", "bad");
   if (!/^https?:\/\/\S+\.\S+/i.test(d.tautan)) return tampil("Tautan video belum benar. Harus diawali https://", "bad");
-  if (ENDPOINT.startsWith("GANTI")) return tampil("Formulir belum disambungkan. Hubungi guru.", "bad");
+  if (!ENDPOINT) return tampil("Formulir belum disambungkan. Hubungi guru.", "bad");
   btn.disabled = true; btn.textContent = "Mengirim…"; msg.className = "msg";
   try {
     await fetch(ENDPOINT, { method: "POST", mode: "no-cors", body: new URLSearchParams(d) });
