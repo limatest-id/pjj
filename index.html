@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kumpul Tugas PJJ · SMP Negeri 5 Kota Tangerang</title>
+<meta name="theme-color" content="#1e3a8a">
+<style>
+:root{--bg:#fff8dc;--card:#fffdf3;--ink:#1e3a8a;--muted:#5b6b9a;--line:#e6dcae;--btn:#1e3a8a;--ok:#15803d;--bad:#b91c1c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:18px 14px 40px}
+main{max-width:520px;margin:0 auto}
+header{display:flex;gap:12px;align-items:center;margin-bottom:14px}
+header img{width:46px;height:46px;object-fit:contain}
+h1{font-size:20px;margin:0;line-height:1.2}header p{margin:2px 0 0;font-size:13px;color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+label{display:block;font-weight:650;font-size:14px;margin:14px 0 5px}label:first-child{margin-top:0}
+input,select,textarea{width:100%;font:inherit;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px}
+textarea{min-height:76px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:2px solid #93a8e8;border-color:#93a8e8}
+.hint{font-size:12.5px;color:var(--muted);margin:4px 0 0}
+button.kirim{width:100%;margin-top:18px;border:0;border-radius:12px;background:var(--btn);color:#fff;font:inherit;font-weight:700;padding:12px;min-height:48px;cursor:pointer}
+button.kirim:disabled{opacity:.55;cursor:wait}
+details{margin-top:14px;font-size:14px}summary{cursor:pointer;font-weight:650}
+details ol{margin:8px 0 0;padding-left:20px}details li{margin:3px 0}
+.msg{margin-top:14px;padding:11px 13px;border-radius:10px;font-size:14px;display:none}
+.msg.ok{display:block;background:#e7f6ec;color:var(--ok)}.msg.bad{display:block;background:#fdeaea;color:var(--bad)}
+.hp{position:absolute;left:-9999px;height:0;overflow:hidden}
+footer{text-align:center;font-size:12px;color:var(--muted);margin-top:16px}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <img src="logo.png" alt="Logo SMP Negeri 5 Kota Tangerang">
+  <div><h1>Kumpul Tugas PJJ</h1><p>SMP Negeri 5 Kota Tangerang</p></div>
+</header>
+
+<form class="card" id="f" novalidate>
+  <label for="nama">Nama lengkap</label>
+  <input id="nama" name="nama" autocomplete="name" maxlength="80" required>
+
+  <label for="kelas">Kelas</label>
+  <select id="kelas" name="kelas" required><option value="">Pilih kelas</option></select>
+
+  <label for="kebiasaan">Kebiasaan 7KAIH yang kamu videokan</label>
+  <select id="kebiasaan" name="kebiasaan" required><option value="">Pilih kebiasaan</option></select>
+
+  <label for="tautan">Tautan video</label>
+  <input id="tautan" name="tautan" type="url" inputmode="url" placeholder="https://..." maxlength="500" required>
+  <p class="hint">Unggah videomu ke Google Drive atau YouTube, lalu tempel tautannya di sini.</p>
+
+  <label for="catatan">Catatan (boleh dikosongkan)</label>
+  <textarea id="catatan" name="catatan" maxlength="300"></textarea>
+
+  <div class="hp" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div>
+
+  <button class="kirim" id="btn" type="submit">Kirim tugas</button>
+  <div class="msg" id="msg" role="status"></div>
+
+  <details>
+    <summary>Cara membuat tautan dari Google Drive</summary>
+    <ol>
+      <li>Unggah videomu ke Google Drive.</li>
+      <li>Tekan titik tiga pada video, pilih <b>Bagikan</b>.</li>
+      <li>Ubah akses menjadi <b>Siapa saja yang memiliki link</b>.</li>
+      <li>Tekan <b>Salin link</b>, lalu tempel di kolom di atas.</li>
+    </ol>
+  </details>
+</form>
+<footer>Pastikan tautan bisa dibuka guru sebelum mengirim.</footer>
+</main>
+
+<script>
+// Tempel URL aplikasi web Apps Script (berakhiran /exec) di sini. Lihat PANDUAN.md.
+const ENDPOINT = "GANTI_DENGAN_URL_APPS_SCRIPT";
+
+const KEBIASAAN = ["Bangun pagi","Beribadah","Berolahraga","Makan sehat dan bergizi","Gemar belajar","Bermasyarakat","Tidur cepat"];
+const kelas = document.getElementById("kelas"), keb = document.getElementById("kebiasaan");
+["7","8","9"].forEach(j => [..."ABCDEFGHIJ"].forEach(h => kelas.add(new Option(j + h, j + h))));
+KEBIASAAN.forEach(k => keb.add(new Option(k, k)));
+
+const f = document.getElementById("f"), btn = document.getElementById("btn"), msg = document.getElementById("msg");
+function tampil(teks, jenis){ msg.textContent = teks; msg.className = "msg " + jenis; }
+
+f.addEventListener("submit", async e => {
+  e.preventDefault();
+  const d = Object.fromEntries(new FormData(f));
+  d.nama = d.nama.trim(); d.tautan = d.tautan.trim();
+  if (!d.nama) return tampil("Nama belum diisi.", "bad");
+  if (!d.kelas) return tampil("Kelas belum dipilih.", "bad");
+  if (!d.kebiasaan) return tampil("Kebiasaan 7KAIH belum dipilih.", "bad");
+  if (!/^https?:\/\/\S+\.\S+/i.test(d.tautan)) return tampil("Tautan video belum benar. Harus diawali https://", "bad");
+  if (ENDPOINT.startsWith("GANTI")) return tampil("Formulir belum disambungkan. Hubungi guru.", "bad");
+  btn.disabled = true; btn.textContent = "Mengirim…"; msg.className = "msg";
+  try {
+    await fetch(ENDPOINT, { method: "POST", mode: "no-cors", body: new URLSearchParams(d) });
+    tampil("Terkirim. Terima kasih, " + d.nama + "! Tugasmu sudah diterima.", "ok");
+    f.reset();
+  } catch (err) {
+    tampil("Gagal mengirim. Periksa sinyal, lalu coba lagi.", "bad");
+  }
+  btn.disabled = false; btn.textContent = "Kirim tugas";
+});
+</script>
+</body>
+</html>

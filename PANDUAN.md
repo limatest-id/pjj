@@ -1,0 +1,12 @@
+# Pasang penampung Google Sheets (sekali saja, ±3 menit)
+
+1. Buka sheets.new, beri nama misalnya **Tugas PJJ**.
+2. Menu **Ekstensi → Apps Script**. Hapus isi bawaan, tempel seluruh isi `Code.gs`, lalu simpan.
+3. Klik **Terapkan → Deployment baru → jenis: Aplikasi web**.
+   - Jalankan sebagai: **Saya**
+   - Yang memiliki akses: **Siapa saja**
+4. Klik **Terapkan**, izinkan akses, lalu salin **URL aplikasi web** (berakhiran `/exec`).
+5. Di `index.html`, ganti nilai `ENDPOINT` dengan URL itu, lalu commit.
+
+Kiriman masuk ke tab **Kiriman** (Waktu, Kelas, Nama, Kebiasaan 7KAIH, Tautan video, Catatan).
+Kalau Code.gs diubah, buat **Deployment baru** (bukan sekadar simpan) agar perubahan berlaku.
