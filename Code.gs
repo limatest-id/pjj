@@ -1,6 +1,5 @@
 // Penampung kiriman tugas PJJ -> Google Sheets.
 // Cara pasang: lihat PANDUAN.md
-const NAMA_SHEET = 'Kiriman';
 const KEBIASAAN = ['Bangun pagi','Beribadah','Berolahraga','Makan sehat dan bergizi','Gemar belajar','Bermasyarakat','Tidur cepat'];
 const KELAS = [];
 ['7','8','9'].forEach(j => 'ABCDEFGHIJ'.split('').forEach(h => KELAS.push(j + h)));
@@ -21,13 +20,13 @@ function doPost(e) {
   lock.waitLock(20000);
   try {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
-    let sh = ss.getSheetByName(NAMA_SHEET);
+    let sh = ss.getSheetByName(kelas);
     if (!sh) {
-      sh = ss.insertSheet(NAMA_SHEET);
-      sh.appendRow(['Waktu','Kelas','Nama','Kebiasaan 7KAIH','Tautan video','Catatan']);
+      sh = ss.insertSheet(kelas);
+      sh.appendRow(['Waktu','Nama','Kebiasaan 7KAIH','Tautan video','Catatan']);
       sh.setFrozenRows(1);
     }
-    sh.appendRow([new Date(), kelas, nama, kebiasaan, tautan, catatan]);
+    sh.appendRow([new Date(), nama, kebiasaan, tautan, catatan]);
   } finally { lock.releaseLock(); }
   return ContentService.createTextOutput('ok');
 }

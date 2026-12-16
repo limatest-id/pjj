@@ -8,5 +8,5 @@
 4. Klik **Terapkan**, izinkan akses, lalu salin **URL aplikasi web** (berakhiran `/exec`).
 5. Di `index.html`, ganti nilai `ENDPOINT` dengan URL itu, lalu commit.
 
-Kiriman masuk ke tab **Kiriman** (Waktu, Kelas, Nama, Kebiasaan 7KAIH, Tautan video, Catatan).
+Kiriman masuk ke tab sesuai kelas (7A–9J, dibuat otomatis): Waktu, Nama, Kebiasaan 7KAIH, Tautan video, Catatan.
 Kalau Code.gs diubah, buat **Deployment baru** (bukan sekadar simpan) agar perubahan berlaku.
