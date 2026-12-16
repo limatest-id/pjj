@@ -26,7 +26,7 @@ details{margin-top:14px;font-size:14px}summary{cursor:pointer;font-weight:650}
 details ol{margin:8px 0 0;padding-left:20px}details li{margin:3px 0}
 .msg{margin-top:14px;padding:11px 13px;border-radius:10px;font-size:14px;display:none}
 .msg.ok{display:block;background:#e7f6ec;color:var(--ok)}.msg.bad{display:block;background:#fdeaea;color:var(--bad)}
-.hp{position:absolute;left:-9999px;height:0;overflow:hidden}
+.prev{font-size:13px;color:var(--muted);margin:6px 0 0}.hp{position:absolute;left:-9999px;height:0;overflow:hidden}
 footer{text-align:center;font-size:12px;color:var(--muted);margin-top:16px}
 </style>
 </head>
@@ -52,9 +52,17 @@ footer{text-align:center;font-size:12px;color:var(--muted);margin-top:16px}
     <select id="kebiasaan" name="kebiasaan"><option value="">Pilih kebiasaan</option></select>
   </div>
 
-  <label for="tautan" id="lTautan">Tautan</label>
-  <input id="tautan" name="tautan" type="url" inputmode="url" placeholder="https://..." maxlength="500" required>
-  <p class="hint" id="hTautan">Pilih tugas dulu.</p>
+  <div id="bFoto" hidden>
+    <label for="foto">Foto resume</label>
+    <input id="foto" type="file" accept="image/*" multiple>
+    <p class="hint" id="hFoto">Boleh lebih dari satu foto (maksimal 5). Pastikan tulisannya terbaca jelas.</p>
+  </div>
+
+  <div id="bTautan" hidden>
+    <label for="tautan">Tautan video</label>
+    <input id="tautan" name="tautan" type="url" inputmode="url" placeholder="https://..." maxlength="500">
+    <p class="hint">Unggah videomu ke Google Drive atau YouTube, lalu tempel tautannya di sini.</p>
+  </div>
 
   <label for="catatan">Catatan (boleh dikosongkan)</label>
   <textarea id="catatan" name="catatan" maxlength="300"></textarea>
@@ -74,50 +82,66 @@ footer{text-align:center;font-size:12px;color:var(--muted);margin-top:16px}
     </ol>
   </details>
 </form>
-<footer>Pastikan tautan bisa dibuka guru sebelum mengirim.<br>Resume: kirim fotonya dulu, bentuk fisiknya dibawa hari Jumat.</footer>
+<footer>Untuk video, pastikan tautan bisa dibuka guru sebelum mengirim.<br>Resume: kirim fotonya dulu, bentuk fisiknya dibawa hari Jumat.</footer>
 </main>
 
 <script>
-// Tempel URL aplikasi web Apps Script (berakhiran /exec) di sini. Lihat PANDUAN.md.
+// URL aplikasi web Apps Script (berakhiran /exec). Lihat PANDUAN.md.
 const ENDPOINT = "https://script.google.com/macros/s/AKfycbyfpOMXIOp8bEdwiPqVttBo3f0JStUXxRLkynF_v2e8tVG4J9Cl5neLDPMiJlat7mlH/exec";
 
 const KEBIASAAN = ["Bangun pagi","Beribadah","Berolahraga","Makan sehat dan bergizi","Gemar belajar","Bermasyarakat","Tidur cepat"];
 const TUGAS = ["Resume 1","Resume 2","Resume 3","Video 7KAIH"];
-const kelas = document.getElementById("kelas"), keb = document.getElementById("kebiasaan"), tg = document.getElementById("tugas");
-const bKeb = document.getElementById("bKeb"), lT = document.getElementById("lTautan"), hT = document.getElementById("hTautan");
-TUGAS.forEach(t => tg.add(new Option(t, t)));
-tg.addEventListener("change", () => {
-  const video = tg.value === "Video 7KAIH";
-  bKeb.hidden = !video; if (!video) keb.value = "";
-  lT.textContent = video ? "Tautan video" : "Tautan foto resume";
-  hT.textContent = !tg.value ? "Pilih tugas dulu." : video
-    ? "Unggah videomu ke Google Drive atau YouTube, lalu tempel tautannya di sini."
-    : "Foto resumenya diunggah ke Google Drive, lalu tempel tautannya di sini.";
-});
+const MAKS_FOTO = 5;
+const $ = id => document.getElementById(id);
+const kelas = $("kelas"), keb = $("kebiasaan"), tg = $("tugas"), foto = $("foto");
 ["7","8","9"].forEach(j => [..."ABCDEFGHIJ"].forEach(h => kelas.add(new Option(j + h, j + h))));
 KEBIASAAN.forEach(k => keb.add(new Option(k, k)));
+TUGAS.forEach(t => tg.add(new Option(t, t)));
 
-const f = document.getElementById("f"), btn = document.getElementById("btn"), msg = document.getElementById("msg");
+tg.addEventListener("change", () => {
+  const video = tg.value === "Video 7KAIH", resume = tg.value.startsWith("Resume");
+  $("bKeb").hidden = !video; $("bTautan").hidden = !video; $("bFoto").hidden = !resume;
+  if (!video) { keb.value = ""; $("tautan").value = ""; }
+});
+
+const f = $("f"), btn = $("btn"), msg = $("msg");
 function tampil(teks, jenis){ msg.textContent = teks; msg.className = "msg " + jenis; }
+
+// Perkecil foto di HP dulu (maks 1600 px, JPEG) agar cepat terkirim.
+async function kecilkan(file) {
+  let bmp;
+  try { bmp = await createImageBitmap(file); }
+  catch (e) {
+    bmp = await new Promise((ok, gagal) => { const im = new Image(); im.onload = () => ok(im); im.onerror = gagal; im.src = URL.createObjectURL(file); });
+  }
+  const w0 = bmp.width, h0 = bmp.height, sk = Math.min(1, 1600 / Math.max(w0, h0));
+  const c = document.createElement("canvas"); c.width = Math.round(w0 * sk); c.height = Math.round(h0 * sk);
+  const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(bmp, 0, 0, c.width, c.height);
+  return c.toDataURL("image/jpeg", 0.8).split(",")[1];
+}
 
 f.addEventListener("submit", async e => {
   e.preventDefault();
   const d = Object.fromEntries(new FormData(f));
-  d.nama = d.nama.trim(); d.tautan = d.tautan.trim();
+  d.nama = d.nama.trim(); d.tautan = (d.tautan || "").trim(); d.kebiasaan = d.kebiasaan || "";
+  const video = d.tugas === "Video 7KAIH";
   if (!d.nama) return tampil("Nama belum diisi.", "bad");
   if (!d.kelas) return tampil("Kelas belum dipilih.", "bad");
   if (!d.tugas) return tampil("Tugas belum dipilih.", "bad");
-  if (d.tugas === "Video 7KAIH" && !d.kebiasaan) return tampil("Kebiasaan 7KAIH belum dipilih.", "bad");
-  if (d.tugas !== "Video 7KAIH") d.kebiasaan = "";
-  if (!/^https?:\/\/\S+\.\S+/i.test(d.tautan)) return tampil("Tautan belum benar. Harus diawali https://", "bad");
+  if (video && !d.kebiasaan) return tampil("Kebiasaan 7KAIH belum dipilih.", "bad");
+  if (video && !/^https?:\/\/\S+\.\S+/i.test(d.tautan)) return tampil("Tautan belum benar. Harus diawali https://", "bad");
+  const files = [...foto.files];
+  if (!video && !files.length) return tampil("Foto resume belum dipilih.", "bad");
+  if (files.length > MAKS_FOTO) return tampil("Maksimal " + MAKS_FOTO + " foto.", "bad");
   if (!ENDPOINT) return tampil("Formulir belum disambungkan. Hubungi guru.", "bad");
-  btn.disabled = true; btn.textContent = "Mengirim…"; msg.className = "msg";
+  btn.disabled = true; btn.textContent = "Mengirim… jangan tutup halaman"; msg.className = "msg";
   try {
-    await fetch(ENDPOINT, { method: "POST", mode: "no-cors", body: new URLSearchParams(d) });
+    d.foto = video ? [] : await Promise.all(files.map(kecilkan));
+    await fetch(ENDPOINT, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(d) });
     tampil("Terkirim. Terima kasih, " + d.nama + "! Tugasmu sudah diterima.", "ok");
-    f.reset();
+    f.reset(); $("bKeb").hidden = $("bTautan").hidden = $("bFoto").hidden = true;
   } catch (err) {
-    tampil("Gagal mengirim. Periksa sinyal, lalu coba lagi.", "bad");
+    tampil("Gagal mengirim. Periksa sinyal atau pilih ulang foto, lalu coba lagi.", "bad");
   }
   btn.disabled = false; btn.textContent = "Kirim tugas";
 });
