@@ -35,18 +35,22 @@ function doPost(e) {
   if (video) {
     if (KEBIASAAN.indexOf(kebiasaan) < 0 || !/^https?:\/\/\S+$/i.test(tautan)) return ContentService.createTextOutput('invalid');
   } else {
-    if (!foto.length) return ContentService.createTextOutput('invalid');
-    const dir = folderKelas(kelas), stamp = Utilities.formatDate(new Date(), 'Asia/Jakarta', 'yyyyMMdd-HHmmss');
-    const bersih = nama.replace(/[^A-Za-z0-9]+/g, '_').slice(0, 30);
+    const tautanLuar = /^https?:\/\/\S+$/i.test(tautan) ? tautan : '';
+    if (!foto.length && !tautanLuar) return ContentService.createTextOutput('invalid');
     const tautanFoto = [];
-    for (let i = 0; i < foto.length; i++) {
-      if (typeof foto[i] !== 'string' || foto[i].length > 4000000) continue;
-      const bytes = Utilities.base64Decode(foto[i]);
-      if (bytes[0] !== -1 || bytes[1] !== -40) continue; // harus JPEG
-      const berkas = dir.createFile(Utilities.newBlob(bytes, 'image/jpeg',
-        kelas + '_' + bersih + '_' + tugas.replace(' ', '') + '_' + (i + 1) + '_' + stamp + '.jpg'));
-      tautanFoto.push(berkas.getUrl());
+    if (foto.length) {
+      const dir = folderKelas(kelas), stamp = Utilities.formatDate(new Date(), 'Asia/Jakarta', 'yyyyMMdd-HHmmss');
+      const bersih = nama.replace(/[^A-Za-z0-9]+/g, '_').slice(0, 30);
+      for (let i = 0; i < foto.length; i++) {
+        if (typeof foto[i] !== 'string' || foto[i].length > 4000000) continue;
+        const bytes = Utilities.base64Decode(foto[i]);
+        if (bytes[0] !== -1 || bytes[1] !== -40) continue; // harus JPEG
+        const berkas = dir.createFile(Utilities.newBlob(bytes, 'image/jpeg',
+          kelas + '_' + bersih + '_' + tugas.replace(' ', '') + '_' + (i + 1) + '_' + stamp + '.jpg'));
+        tautanFoto.push(berkas.getUrl());
+      }
     }
+    if (tautanLuar) tautanFoto.push(tautanLuar);
     if (!tautanFoto.length) return ContentService.createTextOutput('invalid');
     tautan = tautanFoto.join('\n');
   }

@@ -57,15 +57,15 @@ footer{text-align:center;font-size:12px;color:var(--muted);margin-top:16px}
   </div>
 
   <div id="bFoto" hidden>
-    <label for="foto">Foto resume</label>
+    <label for="foto">Unggah foto resume</label>
     <input id="foto" type="file" accept="image/*" multiple>
     <p class="hint" id="hFoto">Boleh lebih dari satu foto (maksimal 5). Pastikan tulisannya terbaca jelas.</p>
   </div>
 
   <div id="bTautan" hidden>
-    <label for="tautan">Tautan video</label>
+    <label for="tautan" id="lTautan">Tautan video</label>
     <input id="tautan" name="tautan" type="url" inputmode="url" placeholder="https://..." maxlength="500">
-    <p class="hint">Unggah videomu ke Google Drive atau YouTube, lalu tempel tautannya di sini.</p>
+    <p class="hint" id="hTautan">Unggah videomu ke Google Drive atau YouTube, lalu tempel tautannya di sini.</p>
   </div>
 
   <label for="catatan">Catatan (boleh dikosongkan)</label>
@@ -131,24 +131,28 @@ namaSel.addEventListener("change", () => { bManual.hidden = namaSel.value !== LA
 
 tg.addEventListener("change", () => {
   const video = tg.value === "Video 7KAIH", resume = tg.value.startsWith("Resume");
-  $("bKeb").hidden = !video; $("bTautan").hidden = !video; $("bFoto").hidden = !resume;
-  if (!video) { keb.value = ""; $("tautan").value = ""; }
+  $("bKeb").hidden = !video; $("bTautan").hidden = !tg.value; $("bFoto").hidden = !resume;
+  if (!video) keb.value = "";
+  $("lTautan").textContent = video ? "Tautan video" : "Atau tempel tautan foto resume";
+  $("hTautan").textContent = video
+    ? "Unggah videomu ke Google Drive atau YouTube, lalu tempel tautannya di sini."
+    : "Pilih salah satu: unggah foto di atas, atau tempel tautan Google Drive fotomu (akses: Siapa saja yang memiliki link).";
 });
 
 const f = $("f"), btn = $("btn"), msg = $("msg");
 function tampil(teks, jenis){ msg.textContent = teks; msg.className = "msg " + jenis; }
 
-// Perkecil foto di HP dulu (maks 1600 px, JPEG) agar cepat terkirim.
+// Perkecil foto di HP dulu (maks 1280 px, JPEG) agar cepat terkirim.
 async function kecilkan(file) {
   let bmp;
   try { bmp = await createImageBitmap(file); }
   catch (e) {
     bmp = await new Promise((ok, gagal) => { const im = new Image(); im.onload = () => ok(im); im.onerror = gagal; im.src = URL.createObjectURL(file); });
   }
-  const w0 = bmp.width, h0 = bmp.height, sk = Math.min(1, 1600 / Math.max(w0, h0));
+  const w0 = bmp.width, h0 = bmp.height, sk = Math.min(1, 1280 / Math.max(w0, h0));
   const c = document.createElement("canvas"); c.width = Math.round(w0 * sk); c.height = Math.round(h0 * sk);
   const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(bmp, 0, 0, c.width, c.height);
-  return c.toDataURL("image/jpeg", 0.8).split(",")[1];
+  return c.toDataURL("image/jpeg", 0.7).split(",")[1];
 }
 
 f.addEventListener("submit", async e => {
@@ -162,7 +166,8 @@ f.addEventListener("submit", async e => {
   if (video && !d.kebiasaan) return tampil("Kebiasaan 7KAIH belum dipilih.", "bad");
   if (video && !/^https?:\/\/\S+\.\S+/i.test(d.tautan)) return tampil("Tautan belum benar. Harus diawali https://", "bad");
   const files = [...foto.files];
-  if (!video && !files.length) return tampil("Foto resume belum dipilih.", "bad");
+  if (!video && !files.length && !d.tautan) return tampil("Pilih foto resume atau tempel tautannya.", "bad");
+  if (!video && d.tautan && !/^https?:\/\/\S+\.\S+/i.test(d.tautan)) return tampil("Tautan belum benar. Harus diawali https://", "bad");
   if (files.length > MAKS_FOTO) return tampil("Maksimal " + MAKS_FOTO + " foto.", "bad");
   if (!ENDPOINT) return tampil("Formulir belum disambungkan. Hubungi guru.", "bad");
   btn.disabled = true; btn.textContent = "Mengirim… jangan tutup halaman"; msg.className = "msg";
